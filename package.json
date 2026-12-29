@@ -1,0 +1,24 @@
+{
+  "name": "swagger-to-vue",
+  "version": "1.0.3",
+  "description": "Simple library for generating Vue services from a Swagger/OpenAPI yaml/json definition file. ",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "vue",
+    "swagger",
+    "openapi",
+    "services",
+    "generator"
+  ],
+  "dependencies": {
+    "js-yaml": "^4.1.0"
+  },
+  "bin": {
+    "swagger-to-vue": "./index.js"
+  },
+  "author": "AlexGF",
+  "license": "ISC"
+}
