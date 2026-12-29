@@ -31,6 +31,13 @@ try {
     assert.ok(fs.existsSync(join(dir, 'out', service + '.service.ts')));
     assert.ok(fs.existsSync(join(dir, 'out', service + '.service.test.ts')));
   }
+  const cmd = manifest.scripts.smoke.replace(' -o out ', ' -o typed ') + ' --typed --vitest';
+  manifest.scripts.typed = cmd;
+  manifest.scripts.check = cmd + ' --check';
+  fs.writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest));
+  npm('run', '--prefix', dir, '--silent', 'typed');
+  npm('run', '--prefix', dir, '--silent', 'check');
+  assert.match(fs.readFileSync(join(dir, 'typed/UpdateProject.service.ts'), 'utf8'), /export type UpdateProjectRequest/);
   console.log(tar.filename, tar.integrity);
 } finally {
   fs.rmSync(dir, { force: true, recursive: true });

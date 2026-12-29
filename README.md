@@ -11,7 +11,7 @@ Turn a local **Swagger 2** or **OpenAPI 3** document into JavaScript or TypeScri
 Install Axios in the consuming app with `npm install axios`. The services are plain ES modules, so you can also use them outside a component.
 
 ```sh
-npm install --save-dev swagger-to-vue@1.0.4
+npm install --save-dev swagger-to-vue@1.1.0
 npx swagger-to-vue -i node_modules/swagger-to-vue/examples/projects.yaml -o src/api -ts -t
 ```
 
@@ -37,6 +37,34 @@ Host: api.example.com
 X-Trace: trace-42
 ```
 
+## Typed requests and Vitest
+
+Add `--typed` to emit TypeScript request and response types. Add `--vitest` to generate Vitest tests with mocked Axios calls. These switches are independent. Use `-ts` with `--typed`. Vitest supports both `-ts` and `-js`.
+
+```sh
+npx swagger-to-vue -i node_modules/swagger-to-vue/examples/projects.yaml -o src/api -ts --typed --vitest
+```
+
+For the update operation the service file exports these types alongside `UpdateProjectService`.
+
+```ts
+export type UpdateProjectRequest = { "name": string; "archived"?: boolean };
+export type UpdateProjectResponse = { "name": string; "archived"?: boolean };
+```
+
+Calling `UpdateProjectService.patch('42', { name: 'Roadmap' })` returns a `Promise<AxiosResponse<UpdateProjectResponse>>`. Omitting `name` or passing a number for `archived` fails type checking. Required bodies and inherited parameters are enforced only when you choose `--typed`.
+
+### Prevent stale files in CI
+
+Use the same options for generation and verification. For a committed `api.yaml`, the following commands list the expected files and then check what is on disk.
+
+```sh
+npx swagger-to-vue -i api.yaml -o src/api -ts --typed --dry-run
+npx swagger-to-vue -i api.yaml -o src/api -ts --typed --check
+```
+
+Both commands leave the working tree unchanged. `--check` ignores CRLF differences and extra files, and exits with status 1 when an expected file is missing or stale. To target a staging server, include the same `--base-url https://staging.example.com/v1` in both generation and verification.
+
 ## CLI
 
 | Option | Meaning |
@@ -46,6 +74,12 @@ X-Trace: trace-42
 | `-ts`, `--typescript` | Emit TypeScript |
 | `-js`, `--javascript` | Emit JavaScript. Choose one language. TypeScript wins if both are passed |
 | `-t`, `--test` | Generate Jest tests with mocked Axios |
+| `--typed` | Infer TypeScript models and enforce required body and inherited arguments |
+| `--vitest` | Generate Vitest tests. Implies `-t` |
+| `--base-url` | Override servers with a URL or path without a query or fragment |
+| `--dry-run` | List files without writing |
+| `--check` | Verify existing files without writing |
+| `-v`, `--version` | Show the generator version |
 | `-h`, `--help` | Print help |
 
 Use a dedicated directory and review changes in version control. **Existing generated file names are overwritten**, including edits made by hand. Unrelated or obsolete files are left in place. Invalid input, unresolved operation references and file collisions return a nonzero exit code.
@@ -62,9 +96,11 @@ Use a dedicated directory and review changes in version control. **Existing gene
 
 The tested inputs cover Swagger 2.0 and OpenAPI 3.0/3.1, JSON bodies, scalar paths and headers, common array query styles, and local JSON Pointer references for routes, parameters and request bodies. Supported verbs are GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS and TRACE. Browser restrictions still apply to TRACE.
 
-Bundle external references into one document first. This tool does not validate the full specification, generate response models, configure authentication, handle cookie parameters, or implement every media type and serialization style. Review multipart files, nested objects and non-JSON responses manually.
+In typed mode, exported models describe common JSON bodies and success responses. They do not validate runtime data. The generator represents recursive edges, deeply nested types and unsupported schema shapes as `unknown`. Multiple documented success types form a union, with `void` for 204 or 205. TypeScript represents `oneOf` and `anyOf` as unions without enforcing exclusivity.
 
-Generated tests assume Jest with ES module transformation or a TypeScript compilation step. The integration suite compiles both output modes and runs them in Jest. Separate tests exercise real Axios serialization through a local adapter.
+Bundle external references into one document first. This tool does not validate the full specification, configure authentication, handle cookie parameters, or implement every media type and serialization style. Review multipart files, nested objects and non-JSON responses manually.
+
+With `-t` alone, generated tests assume Jest with ES module transformation or a TypeScript compilation step. The integration suite compiles both output modes and runs them in Jest. Separate tests exercise real Axios serialization through a local adapter.
 
 ## Development
 
@@ -76,6 +112,6 @@ npm test
 npm run test:pack
 ```
 
-The last command installs the npm tarball into an empty directory, runs the installed CLI and checks the output. Integration tests make no calls to the example servers.
+The last command installs the npm tarball into an empty directory, runs the installed CLI and checks the output. The transport tests exercise real GET and PATCH requests and a 404 response on a temporary loopback HTTP server. They make no calls to the example hosts.
 
 [Changelog](./CHANGELOG.md) · [Report an issue](https://github.com/D2ubleAA/swagger-to-vue/issues) · [AlexGF](https://github.com/D2ubleAA) · [ISC](./LICENSE)
