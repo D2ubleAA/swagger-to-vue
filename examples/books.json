@@ -1,0 +1,88 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Books",
+    "version": "1"
+  },
+  "schemes": [
+    "https"
+  ],
+  "host": "library.example.com",
+  "basePath": "/api",
+  "paths": {
+    "/books/{isbn}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "isbn",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "get": {
+        "operationId": "LookUp",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "type": "integer"
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "csv"
+          },
+          {
+            "name": "cached",
+            "in": "query",
+            "type": "boolean"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Book",
+            "schema": {
+              "$ref": "#/definitions/Book"
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "Remove",
+        "parameters": [
+          {
+            "in": "body",
+            "name": "reason",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "Book": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
