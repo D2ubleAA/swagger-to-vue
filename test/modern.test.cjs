@@ -131,3 +131,52 @@ test('never downloads external models and reports unresolved references', t => {
   assert.throws(() => read(t, { $ref: './models.json#/Model' }), /Only local references/);
   assert.throws(() => read(t, { $ref: '#/Missing' }), /Missing reference/);
 });
+
+test('strict tracking detects removed services even on regeneration and preserves manual files', t => {
+  const dir = temp(t);
+  const spec = join(dir, 'input.json');
+  const manual = join(dir, 'Custom.service.ts');
+  fs.writeFileSync(manual, 'manually maintained');
+  const doc = { openapi: '3.1.0', paths: {
+    '/one': { get: { operationId: 'Keep' } },
+    '/two': { patch: { operationId: 'UpdateProject' } }
+  } };
+  fs.writeFileSync(spec, JSON.stringify(doc));
+  const flags = ['-i', spec, '-o', dir, '--typed', '--vitest'];
+  const manifest = join(dir, '.swagger-to-vue.json');
+  assert.match(run(...flags, '--check-strict').stderr, /--manifest/);
+  assert.equal(run(...flags, '--manifest', '--dry-run').status, 0);
+  assert.equal(fs.existsSync(manifest), false);
+  assert.equal(run(...flags, '--manifest').status, 0);
+  assert.equal(run(...flags, '--check-strict').status, 0);
+  const original = fs.readFileSync(manifest, 'utf8');
+  delete doc.paths['/two'];
+  fs.writeFileSync(spec, JSON.stringify(doc));
+  assert.equal(run(...flags, '--check').status, 0);
+  for (const extra of [['--check-strict'], ['--manifest'], ['--manifest', '--check']]) {
+    const result = run(...flags, ...extra);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Obsolete generated files: .*UpdateProject/);
+    assert.equal(fs.readFileSync(manifest, 'utf8'), original);
+    assert.ok(fs.existsSync(join(dir, 'UpdateProject.service.ts')));
+  }
+  for (const file of fs.readdirSync(dir).filter(file => file.startsWith('UpdateProject.'))) fs.unlinkSync(join(dir, file));
+  assert.equal(run(...flags, '--check-strict').status, 1);
+  assert.equal(run(...flags, '--manifest').status, 0);
+  assert.equal(run(...flags, '--check-strict').status, 0);
+  assert.equal(fs.readFileSync(manual, 'utf8'), 'manually maintained');
+  fs.writeFileSync(manifest, JSON.stringify({ generator: 'swagger-to-vue', schema: 1, files: ['../outside'] }));
+  assert.match(run(...flags, '--manifest').stderr, /Invalid manifest/);
+  assert.equal(run(...flags, '--dry-run', '--check-strict').status, 1);
+});
+
+test('manifest opt-in protects conflicting hand-written services', t => {
+  const dir = temp(t);
+  const local = join(dir, 'GetProject.service.ts');
+  fs.writeFileSync(local, 'custom client');
+  const result = run('-i', 'examples/projects.yaml', '-o', dir, '--manifest');
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /untracked file/);
+  assert.equal(fs.readFileSync(local, 'utf8'), 'custom client');
+  assert.deepEqual(fs.readdirSync(dir), ['GetProject.service.ts']);
+});

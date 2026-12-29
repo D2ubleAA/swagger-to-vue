@@ -18,6 +18,8 @@ const help = `Usage: ${name} -i api.yaml -o ./services (-ts | -js) [-t]
       --vitest      Generate Vitest tests (implies --test)
       --base-url    Override the server URL for all operations
       --check       Exit 1 for missing or changed files without writing
+      --manifest      Track the generated file names in the output directory
+      --check-strict  Verify generated contents and detect removed operations
       --dry-run     List expected files without writing
   -v, --version     Print the installed version
   -h, --help        Show this help`;
@@ -30,6 +32,8 @@ function options(args) {
       case '--typed': result.typed = true; break;
       case '--vitest': result.vitest = result.test = true; break;
       case '--dry-run': result.preview = true; break;
+      case '--manifest': result.manifest = true; break;
+      case '--check-strict': result.check = result.strict = true; break;
       case '--check': result.check = true; break;
       case '--base-url':
         result.base = args[++i];
@@ -50,8 +54,55 @@ function options(args) {
     throw new Error('Input, output paths, and service type (TypeScript or JavaScript) are required');
   }
   if (result.typed && !result.ts) throw new Error('--typed requires TypeScript (-ts)');
+  if (result.manifest && result.check) result.strict = true;
   if (result.preview && result.check) throw new Error('Choose --check or --dry-run');
   return result;
+}
+
+// Compare only paths explicitly tracked by this generator. Never delete user files.
+function manifestFor(opts, files) {
+  const filename = '.' + name + '.json';
+  const target = path.join(opts.output, filename);
+  const expected = files.map(([file]) => file).sort();
+  function protectUntracked(tracked) {
+    for (const [file, contents] of files) {
+      if (tracked.has(file)) continue;
+      const location = path.join(opts.output, file);
+      if (!fs.existsSync(location)) continue;
+      const item = fs.lstatSync(location);
+      if (!item.isFile() || item.nlink !== 1 ||
+          fs.readFileSync(location, 'utf8').replace(/\r\n/g, '\n') !== contents) {
+        throw new Error('Review untracked file before generation: ' + file);
+      }
+    }
+  }
+  const data = JSON.stringify({ generator: name, schema: 1, files: expected }, null, 2) + '\n';
+  let stat;
+  try {
+    stat = fs.lstatSync(target);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  if (!stat) {
+    if (opts.strict) throw new Error('Missing ' + filename + '. Generate once with --manifest.');
+    protectUntracked(new Set());
+    return [filename, data];
+  }
+  if (!stat.isFile() || stat.nlink !== 1) throw new Error('Unsafe manifest: ' + filename);
+  const old = JSON.parse(fs.readFileSync(target, 'utf8'));
+  if (!old || old.generator !== name || old.schema !== 1 || !Array.isArray(old.files) ||
+      !old.files.every(file => typeof file === 'string' &&
+        /^[\p{ID_Continue}$]+\.service(?:\.(?:spec|test))?\.(?:ts|js)$/u.test(file))) {
+    throw new Error('Invalid manifest: ' + filename);
+  }
+  protectUntracked(new Set(old.files));
+  const current = new Set(expected);
+  const stale = old.files.filter(file => !current.has(file) && fs.existsSync(path.join(opts.output, file)));
+  if (stale.length) {
+    throw new Error('Obsolete generated files: ' + stale.join(', ') +
+      '. Review them manually, then regenerate with --manifest.');
+  }
+  return [filename, data];
 }
 
 function run(args) {
@@ -62,6 +113,7 @@ function run(args) {
   console.time('Total generation time');
   const operations = readOperations(opts.input, opts);
   const files = render(operations, opts);
+  if (opts.manifest || opts.strict) files.push(manifestFor(opts, files));
   const names = new Set();
   const changed = [];
 

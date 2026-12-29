@@ -1,6 +1,6 @@
 {
   "name": "swagger-to-vue",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Generate Axios services and tests for Vue in JavaScript or TypeScript from Swagger 2 and OpenAPI 3 files in JSON or YAML.",
   "license": "ISC",
   "author": "AlexGF (https://github.com/D2ubleAA)",
@@ -40,15 +40,15 @@
     "test:pack": "node test/pack.cjs"
   },
   "dependencies": {
-    "js-yaml": "^4.1.0"
+    "js-yaml": "^5.6.2"
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",
     "@types/node": "^24.19.5",
     "axios": "^1.23.0",
     "jest": "^30.5.2",
-    "typescript": "~6.0.3",
-    "vitest": "^4.1.12",
+    "typescript": "7.1.2",
+    "vitest": "^5.1.2",
     "vue": "^3.5.48"
   },
   "overrides": {

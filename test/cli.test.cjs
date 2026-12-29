@@ -7,7 +7,16 @@ const os = require('node:os');
 const { join } = require('node:path');
 const { spawnSync } = require('node:child_process');
 const yaml = require('js-yaml');
-const ts = require('typescript');
+// TypeScript 7 exposes a native compiler. Check syntax here, then type-check
+// and run both generated clients in the integration suite.
+function checkTypeScript(dir) {
+  const sources = fs.readdirSync(dir).filter(f => f.endsWith('.ts')).map(f => join(dir, f));
+  assert.ok(sources.length > 0);
+  const check = spawnSync(process.execPath,
+    ['node_modules/typescript/bin/tsc', '--ignoreConfig', '--noCheck', '--noEmit', ...sources],
+    { encoding: 'utf8' });
+  assert.equal(check.status, 0, check.stdout + check.stderr);
+}
 const { readOperations } = require('../lib/openapi');
 const { render } = require('../lib/render');
 
@@ -55,15 +64,11 @@ for (const mode of modes) {
           assert.ok(!service.includes('{id}'));
           assert.ok(service.includes('encodeURIComponent') === param);
           assert.match(service, /get(: function)?\(/);
-          for (const file of fs.readdirSync(out)) {
+          if (ext === 'ts') checkTypeScript(out);
+          else for (const file of fs.readdirSync(out)) {
             const source = fs.readFileSync(join(out, file), 'utf8');
-            if (ext === 'js') {
-              const check = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: source });
-              assert.equal(check.status, 0, String(check.stderr));
-            } else {
-              assert.equal(ts.transpileModule(source, { compilerOptions: { experimentalDecorators: true },
-                reportDiagnostics: true }).diagnostics.length, 0);
-            }
+            const check = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: source });
+            assert.equal(check.status, 0, String(check.stderr));
           }
         });
       }
@@ -135,11 +140,12 @@ test('string literals, invalid identifiers and device names remain valid source'
     paths: { "/it's": { get: { operationId: '../unsafe-name' }, put: { operationId: 'CON' },
       patch: { operationId: '42 things' }, delete: { operationId: 'Mañana' } } } });
   assert.deepEqual(ops.map(o => o.name), ['_unsafe_name', '_CON', '_42_things', 'Mañana']);
+  const dir = sandbox(t);
   for (const [file, text] of render(ops, { ts: true, test: true })) {
     assert.ok(!/[\/\\]/.test(file));
-    assert.equal(ts.transpileModule(text, { reportDiagnostics: true,
-      compilerOptions: { experimentalDecorators: true } }).diagnostics.length, 0);
+    fs.writeFileSync(join(dir, file), text);
   }
+  checkTypeScript(dir);
 });
 
 for (const [name, doc, expected] of [

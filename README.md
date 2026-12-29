@@ -1,8 +1,9 @@
 # swagger-to-vue
 
-[![npm version](https://img.shields.io/npm/v/swagger-to-vue)](https://www.npmjs.com/package/swagger-to-vue)
-[![Tests](https://github.com/D2ubleAA/swagger-to-vue/actions/workflows/test.yml/badge.svg)](https://github.com/D2ubleAA/swagger-to-vue/actions/workflows/test.yml)
-[![ISC license](https://img.shields.io/badge/license-ISC-blue.svg)](./LICENSE)
+[![Version](https://img.shields.io/npm/v/swagger-to-vue.svg?label=version&color=2563eb)](https://www.npmjs.com/package/swagger-to-vue)
+[![Monthly npm downloads](https://img.shields.io/npm/dm/swagger-to-vue.svg?label=downloads&color=0f766e)](https://www.npmjs.com/package/swagger-to-vue)
+[![Tests](https://img.shields.io/github/actions/workflow/status/D2ubleAA/swagger-to-vue/test.yml?branch=main&label=tests)](https://github.com/D2ubleAA/swagger-to-vue/actions/workflows/test.yml)
+[![ISC license](https://img.shields.io/npm/l/swagger-to-vue.svg?label=license&color=6554c0)](https://github.com/D2ubleAA/swagger-to-vue/blob/main/LICENSE)
 
 Turn a local **Swagger 2** or **OpenAPI 3** document into JavaScript or TypeScript services that use Axios. Each operation gets its own file, named export and optional Jest test. The generated code runs without the generator.
 
@@ -11,7 +12,7 @@ Turn a local **Swagger 2** or **OpenAPI 3** document into JavaScript or TypeScri
 Install Axios in the consuming app with `npm install axios`. The services are plain ES modules, so you can also use them outside a component.
 
 ```sh
-npm install --save-dev swagger-to-vue@1.1.0
+npm install --save-dev swagger-to-vue@1.2.0
 npx swagger-to-vue -i node_modules/swagger-to-vue/examples/projects.yaml -o src/api -ts -t
 ```
 
@@ -65,6 +66,17 @@ npx swagger-to-vue -i api.yaml -o src/api -ts --typed --check
 
 Both commands leave the working tree unchanged. `--check` ignores CRLF differences and extra files, and exits with status 1 when an expected file is missing or stale. To target a staging server, include the same `--base-url https://staging.example.com/v1` in both generation and verification.
 
+### Catch removed operations
+
+Use one output directory per API. Opt into tracking by generating the current contract with `--manifest` **before** deleting or renaming an operation. Commit the generated files and `.swagger-to-vue.json` together.
+
+```sh
+npx swagger-to-vue -i api.yaml -o src/api -ts --typed --vitest --manifest
+npx swagger-to-vue -i api.yaml -o src/api -ts --typed --vitest --check-strict
+```
+
+Strict verification is read-only and exits with 1 on missing, changed or obsolete outputs. If old services remain, both tracking and strict verification list them for manual review. Move or remove obsolete files yourself, then regenerate with `--manifest`. The generator never deletes files. Extra files outside the manifest are ignored.
+
 ## CLI
 
 | Option | Meaning |
@@ -79,6 +91,8 @@ Both commands leave the working tree unchanged. `--check` ignores CRLF differenc
 | `--base-url` | Override servers with a URL or path without a query or fragment |
 | `--dry-run` | List files without writing |
 | `--check` | Verify existing files without writing |
+| `--manifest` | Record generated file names. Combine with `--check` for strict verification |
+| `--check-strict` | Check files against the contract and the previous manifest without writing |
 | `-v`, `--version` | Show the generator version |
 | `-h`, `--help` | Print help |
 

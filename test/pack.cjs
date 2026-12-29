@@ -31,7 +31,7 @@ try {
     assert.ok(fs.existsSync(join(dir, 'out', service + '.service.ts')));
     assert.ok(fs.existsSync(join(dir, 'out', service + '.service.test.ts')));
   }
-  const cmd = manifest.scripts.smoke.replace(' -o out ', ' -o typed ') + ' --typed --vitest';
+  const cmd = manifest.scripts.smoke.replace(' -o out ', ' -o typed ') + ' --typed --vitest --manifest';
   manifest.scripts.typed = cmd;
   manifest.scripts.check = cmd + ' --check';
   fs.writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest));
