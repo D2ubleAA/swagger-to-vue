@@ -79,6 +79,10 @@ Strict verification is read-only and exits with 1 on missing, changed or obsolet
 
 ## CLI
 
+A standard install supports JSON and YAML (`.yaml` or `.yml`).
+
+**JSON only (unreleased).** The generator now loads `js-yaml` only when reading YAML. To run it with Node alone, install the package with `--omit=optional` and try [books.json](./examples/books.json). Use a separate tools directory because npm applies the flag to the whole project.
+
 | Option | Meaning |
 | --- | --- |
 | `-i`, `--input` | Required local `.json`, `.yaml` or `.yml` file |
