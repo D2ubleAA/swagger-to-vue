@@ -12,7 +12,7 @@ Turn a local **Swagger 2** or **OpenAPI 3** document into JavaScript or TypeScri
 Install Axios in the consuming app with `npm install axios`. The services are plain ES modules, so you can also use them outside a component.
 
 ```sh
-npm install --save-dev swagger-to-vue@1.2.0
+npm install --save-dev swagger-to-vue
 npx swagger-to-vue -i node_modules/swagger-to-vue/examples/projects.yaml -o src/api -ts -t
 ```
 
@@ -81,7 +81,7 @@ Strict verification is read-only and exits with 1 on missing, changed or obsolet
 
 A standard install supports JSON and YAML (`.yaml` or `.yml`).
 
-**JSON only (unreleased).** The generator now loads `js-yaml` only when reading YAML. To run it with Node alone, install the package with `--omit=optional` and try [books.json](./examples/books.json). Use a separate tools directory because npm applies the flag to the whole project.
+**JSON only.** Starting with 1.3.0, the generator loads `js-yaml` only when reading YAML. To run it with Node alone, install the package with `--omit=optional` and try [books.json](./examples/books.json). Use a separate tools directory because npm applies the flag to the whole project.
 
 | Option | Meaning |
 | --- | --- |

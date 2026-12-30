@@ -4,7 +4,7 @@ Changes follow [Semantic Versioning](https://semver.org/). Dates are in UTC.
 The 2023 entries summarize the notes distributed on npm. No source history
 before the recovered npm archive is implied.
 
-## Unreleased
+## 1.3.0
 
 - Read JSON files without any runtime dependencies. Standard installs still include `js-yaml` for `.yaml` and `.yml` files.
 
