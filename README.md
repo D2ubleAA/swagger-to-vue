@@ -133,3 +133,9 @@ npm run test:pack
 The last command installs the npm tarball into an empty directory, runs the installed CLI and checks the output. The transport tests exercise real GET and PATCH requests and a 404 response on a temporary loopback HTTP server. They make no calls to the example hosts.
 
 [Changelog](./CHANGELOG.md) · [Report an issue](https://github.com/D2ubleAA/swagger-to-vue/issues) · [AlexGF](https://github.com/D2ubleAA) · [ISC](./LICENSE)
+
+---
+
+If you got to skip an afternoon of writing services by hand, you can buy me a coffee. ☕
+
+[![Sponsor Alex on GitHub](https://raw.githubusercontent.com/D2ubleAA/D2ubleAA/main/assets/sponsor.svg)](https://github.com/sponsors/D2ubleAA)
